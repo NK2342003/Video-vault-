@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="VideoVault"/>
+<meta name="theme-color" content="#0a0a0f"/>
+<meta name="description" content="Your personal video library stored on Cloudinary"/>
+<link rel="manifest" href="/manifest.json"/>
+<link rel="apple-touch-icon" href="/icon-192.png"/>
+<title>VideoVault</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+:root{
+  --bg:#0a0a0f;--surface:#111118;--card:#16161f;--border:#2a2a3a;
+  --accent:#e8ff47;--accent2:#7c3aed;--text:#f0f0f8;--muted:#6b6b85;--danger:#ff4d6d;
+}
+body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");}
+
+/* HEADER */
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 48px;border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(10,10,15,0.92);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);z-index:200;}
+.logo{display:flex;align-items:center;gap:12px;font-size:1.4rem;font-weight:800;letter-spacing:-.03em;flex-shrink:0}
+.logo-icon{width:34px;height:34px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:18px;height:18px}
+.search-wrap{flex:1;max-width:420px;position:relative}
+.search-wrap svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;pointer-events:none;transition:stroke .2s}
+#search-input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:100px;padding:10px 16px 10px 38px;font-family:'DM Mono',monospace;font-size:.82rem;color:var(--text);outline:none;transition:all .25s;}
+#search-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,255,71,.07)}
+#search-input::placeholder{color:var(--muted)}
+.search-wrap:focus-within svg{stroke:var(--accent)}
+.header-stats{font-family:'DM Mono',monospace;font-size:.76rem;color:var(--muted);display:flex;gap:16px;flex-shrink:0}
+.stat-item span{color:var(--accent);font-weight:500}
+
+/* LOADING SCREEN */
+#loading-screen{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity .4s}
+#loading-screen.hidden{opacity:0;pointer-events:none}
+.loading-logo{display:flex;align-items:center;gap:12px;font-size:1.6rem;font-weight:800;letter-spacing:-.03em}
+.loading-logo-icon{width:42px;height:42px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center}
+.loading-logo-icon svg{width:22px;height:22px}
+.loading-bar-wrap{width:220px;height:3px;background:var(--border);border-radius:100px;overflow:hidden}
+.loading-bar{height:100%;background:var(--accent);border-radius:100px;width:0%;transition:width .3s ease}
+.loading-text{font-family:'DM Mono',monospace;font-size:.75rem;color:var(--muted)}
+
+/* MAIN */
+main{max-width:1400px;margin:0 auto;padding:40px 48px;position:relative;z-index:1;transform:translateZ(0)}
+
+/* UPLOAD */
+.upload-section{margin-bottom:48px}
+.section-label{font-family:'DM Mono',monospace;font-size:.68rem;color:var(--muted);letter-spacing:.15em;text-transform:uppercase;margin-bottom:14px}
+.drop-zone{border:2px dashed var(--border);border-radius:20px;padding:52px 40px;text-align:center;cursor:pointer;transition:border-color .25s,background .25s,transform .18s;background:var(--surface);position:relative;overflow:hidden;}
+.drop-zone::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(232,255,71,.05) 0%,transparent 70%);opacity:0;transition:opacity .3s}
+.drop-zone:hover::before,.drop-zone.dragover::before{opacity:1}
+.drop-zone:hover,.drop-zone.dragover{border-color:var(--accent)}
+.drop-zone.dragover{transform:scale(1.003)}
+.upload-icon{width:64px;height:64px;margin:0 auto 20px;background:var(--card);border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);transition:all .3s}
+.drop-zone:hover .upload-icon{background:var(--accent);border-color:var(--accent)}
+.drop-zone:hover .upload-icon svg{stroke:#000}
+.upload-icon svg{width:26px;height:26px;stroke:var(--muted);fill:none;stroke-width:1.5;transition:stroke .3s}
+.drop-title{font-size:1.35rem;font-weight:700;margin-bottom:6px;letter-spacing:-.02em}
+.drop-sub{color:var(--muted);font-family:'DM Mono',monospace;font-size:.82rem;margin-bottom:24px}
+.upload-btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#000;border:none;padding:11px 26px;border-radius:100px;font-family:'Syne',sans-serif;font-size:.92rem;font-weight:700;cursor:pointer;transition:all .2s}
+.upload-btn:hover{background:#fff;transform:translateY(-2px);box-shadow:0 8px 24px rgba(232,255,71,.2)}
+#file-input{display:none}
+.upload-progress{display:none;margin-top:18px}
+.upload-progress.visible{display:block}
+.progress-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin-bottom:8px;display:flex;align-items:center;gap:14px}
+.progress-info{flex:1;min-width:0}
+.progress-name{font-size:.87rem;font-weight:600;margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.progress-bar-wrap{height:3px;background:var(--border);border-radius:100px;overflow:hidden}
+.progress-bar-fill{height:100%;background:var(--accent);border-radius:100px;width:0%;transition:width .3s ease}
+.progress-pct{font-family:'DM Mono',monospace;font-size:.74rem;color:var(--accent);white-space:nowrap}
+
+/* TOOLBAR */
+.library-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px;flex-wrap:wrap}
+.toolbar-left{display:flex;align-items:baseline;gap:12px}
+.section-title{font-size:1.6rem;font-weight:800;letter-spacing:-.03em}
+.item-count{font-family:'DM Mono',monospace;font-size:.76rem;color:var(--muted)}
+.toolbar-right{display:flex;gap:8px}
+.tool-btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:'Syne',sans-serif;font-size:.82rem;font-weight:600;cursor:pointer;transition:all .2s;white-space:nowrap}
+.tool-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tool-btn:hover{border-color:#60a5fa;color:#60a5fa}
+
+/* BREADCRUMB */
+.breadcrumb{display:flex;align-items:center;gap:6px;font-family:'DM Mono',monospace;font-size:.76rem;color:var(--muted);flex-wrap:wrap;margin-bottom:20px;min-height:20px}
+.bc-item{cursor:pointer;transition:color .18s;padding:2px 4px;border-radius:4px}
+.bc-item:hover{color:var(--accent)}
+.bc-item.active{color:var(--text);cursor:default}
+.bc-sep{opacity:.35}
+
+/* GRID */
+.items-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;contain:layout style;}
+
+/* FOLDER CARD */
+.folder-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;cursor:pointer;display:flex;align-items:center;gap:14px;transition:border-color .22s,box-shadow .22s;animation:itemIn .32s ease both;will-change:transform;}
+.folder-card:hover{border-color:rgba(96,165,250,.45);box-shadow:0 14px 32px rgba(0,0,0,.3)}
+.folder-icon{width:50px;height:50px;background:rgba(96,165,250,.1);border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .22s}
+.folder-card:hover .folder-icon{background:rgba(96,165,250,.2)}
+.folder-icon svg{width:24px;height:24px;stroke:#60a5fa;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.folder-meta{flex:1;min-width:0}
+.folder-name{font-size:.93rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
+.folder-sub{font-family:'DM Mono',monospace;font-size:.7rem;color:var(--muted)}
+.folder-actions{display:flex;gap:4px;opacity:0;transition:opacity .18s}
+.folder-card:hover .folder-actions{opacity:1}
+
+/* VIDEO CARD */
+.video-card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:border-color .22s,box-shadow .22s;animation:itemIn .32s ease both;will-change:transform;}
+.video-card:hover{border-color:rgba(232,255,71,.3);box-shadow:0 18px 36px rgba(0,0,0,.38)}
+@keyframes itemIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.video-thumb{position:relative;aspect-ratio:16/9;background:#0d0d14;cursor:pointer;overflow:hidden;contain:strict}
+.video-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb-overlay{position:absolute;inset:0;background:rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .18s}
+.video-thumb:hover .thumb-overlay{opacity:1}
+.play-btn{width:50px;height:50px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;transition:transform .18s}
+.video-thumb:hover .play-btn{transform:scale(1.1)}
+.play-btn svg{width:20px;height:20px;fill:#000;margin-left:3px}
+.video-badge{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);font-family:'DM Mono',monospace;font-size:.67rem;padding:3px 7px;border-radius:5px;color:var(--muted)}
+.video-info{padding:13px 15px 15px}
+.video-name-row{display:flex;align-items:center;gap:7px;margin-bottom:4px}
+.video-name{font-size:.9rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.video-meta-row{font-family:'DM Mono',monospace;font-size:.69rem;color:var(--muted);display:flex;gap:10px;margin-bottom:11px}
+.video-actions{display:flex;gap:6px}
+.action-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:8px 0;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);font-family:'Syne',sans-serif;font-size:.76rem;font-weight:600;cursor:pointer;transition:all .16s}
+.action-btn svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2}
+.action-btn.play-action:hover{background:var(--accent);border-color:var(--accent);color:#000}
+.action-btn.download-action:hover{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.action-btn.delete-action:hover{background:var(--danger);border-color:var(--danger);color:#fff}
+.action-btn.move-action:hover{background:#1e40af;border-color:#1e40af;color:#fff}
+
+/* ICON BTN */
+.icon-btn{width:28px;height:28px;border:1px solid var(--border);border-radius:7px;background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .16s;flex-shrink:0}
+.icon-btn svg{width:12px;height:12px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round}
+.icon-btn:hover{border-color:var(--accent)}
+.icon-btn:hover svg{stroke:var(--accent)}
+.icon-btn.danger:hover{border-color:var(--danger)}
+.icon-btn.danger:hover svg{stroke:var(--danger)}
+
+/* EMPTY */
+.empty-state{grid-column:1/-1;text-align:center;padding:72px 40px;color:var(--muted)}
+.empty-state svg{width:50px;height:50px;stroke:var(--border);fill:none;stroke-width:1;margin-bottom:16px}
+.empty-state h3{font-size:1.1rem;font-weight:700;color:var(--text);margin-bottom:6px}
+.empty-state p{font-family:'DM Mono',monospace;font-size:.78rem}
+
+/* PLAYER MODAL */
+.modal-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);z-index:1000;align-items:center;justify-content:center;padding:20px}
+.modal-backdrop.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:20px;width:100%;max-width:960px;overflow:hidden;animation:modalIn .26s cubic-bezier(.34,1.56,.64,1)}
+@keyframes modalIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:17px 22px;border-bottom:1px solid var(--border);gap:12px}
+.modal-title{font-size:.93rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.modal-close{width:33px;height:33px;background:var(--surface);border:1px solid var(--border);border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .16s;flex-shrink:0}
+.modal-close:hover{background:var(--danger);border-color:var(--danger)}
+.modal-close svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+.modal-video video{width:100%;display:block;background:#000;max-height:68vh}
+.modal-footer{padding:14px 22px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);gap:12px}
+.modal-meta{font-family:'DM Mono',monospace;font-size:.76rem;color:var(--muted)}
+.modal-download{display:inline-flex;align-items:center;gap:7px;background:var(--accent);color:#000;border:none;padding:9px 20px;border-radius:100px;font-family:'Syne',sans-serif;font-size:.87rem;font-weight:700;cursor:pointer;text-decoration:none;transition:all .18s}
+.modal-download:hover{background:#fff}
+.modal-download svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+
+/* DIALOG */
+.dialog-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:2000;align-items:center;justify-content:center;padding:20px}
+.dialog-backdrop.open{display:flex}
+.dialog{background:var(--card);border:1px solid var(--border);border-radius:18px;width:100%;max-width:400px;padding:26px;animation:modalIn .24s cubic-bezier(.34,1.56,.64,1)}
+.dialog h2{font-size:1.05rem;font-weight:800;letter-spacing:-.02em;margin-bottom:18px}
+.dialog label{font-family:'DM Mono',monospace;font-size:.7rem;color:var(--muted);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:.1em}
+.dialog input,.dialog select{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 13px;font-family:'Syne',sans-serif;font-size:.9rem;color:var(--text);outline:none;transition:border-color .2s;margin-bottom:18px}
+.dialog input:focus,.dialog select:focus{border-color:var(--accent)}
+.dialog select option{background:var(--card)}
+.dialog-actions{display:flex;gap:9px;justify-content:flex-end}
+.dialog-btn{padding:10px 22px;border-radius:100px;border:none;font-family:'Syne',sans-serif;font-size:.87rem;font-weight:700;cursor:pointer;transition:all .18s}
+.dialog-btn.cancel{background:var(--surface);border:1px solid var(--border);color:var(--text)}
+.dialog-btn.cancel:hover{border-color:var(--muted)}
+.dialog-btn.confirm{background:var(--accent);color:#000}
+.dialog-btn.confirm:hover{background:#fff}
+
+/* TOAST */
+.toast-container{position:fixed;bottom:26px;right:26px;z-index:3000;display:flex;flex-direction:column;gap:7px;pointer-events:none}
+.toast{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 16px;font-size:.85rem;font-weight:600;display:flex;align-items:center;gap:9px;min-width:230px;box-shadow:0 8px 28px rgba(0,0,0,.4);animation:toastIn .28s ease;pointer-events:auto}
+@keyframes toastIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+.toast.success{border-color:var(--accent)}
+.toast.error{border-color:var(--danger)}
+.toast.info{border-color:var(--accent2)}
+.toast-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.toast.success .toast-dot{background:var(--accent)}
+.toast.error .toast-dot{background:var(--danger)}
+.toast.info .toast-dot{background:var(--accent2)}
+.hl{background:rgba(232,255,71,.22);border-radius:2px;padding:0 1px}
+
+/* CLOUD BADGE */
+.cloud-badge{display:inline-flex;align-items:center;gap:5px;font-family:'DM Mono',monospace;font-size:.68rem;color:var(--accent);background:rgba(232,255,71,.08);border:1px solid rgba(232,255,71,.2);padding:3px 9px;border-radius:100px}
+.cloud-badge svg{width:10px;height:10px;stroke:var(--accent);fill:none;stroke-width:2}
+
+@media(max-width:768px){
+  header{padding:12px 16px;flex-wrap:wrap}
+  .search-wrap{max-width:100%;flex-basis:100%;order:3}
+  .header-stats{display:none}
+  main{padding:20px 16px}
+  .items-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loading-screen">
+  <div class="loading-logo">
+    <div class="loading-logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round">
+        <polygon points="5 3 19 12 5 21 5 3"/>
+      </svg>
+    </div>
+    VideoVault
+  </div>
+  <div class="loading-bar-wrap"><div class="loading-bar" id="loading-bar"></div></div>
+  <div class="loading-text" id="loading-text">Connecting to cloud…</div>
+</div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round">
+        <polygon points="5 3 19 12 5 21 5 3"/>
+      </svg>
+    </div>
+    VideoVault
+  </div>
+  <div class="search-wrap">
+    <input type="text" id="search-input" placeholder="Search videos and folders…" autocomplete="off"/>
+    <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+  </div>
+  <div class="header-stats">
+    <div class="stat-item">Files: <span id="stat-count">0</span></div>
+    <div class="stat-item">Storage: <span id="stat-size">0 MB</span></div>
+    <div class="cloud-badge">
+      <svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 109 20h9a5 5 0 000-10z"/></svg>
+      Cloudinary
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Upload -->
+  <div class="upload-section">
+    <div class="section-label">↑ Upload</div>
+    <div class="drop-zone" id="drop-zone">
+      <div class="upload-icon">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      </div>
+      <div class="drop-title">Drop your videos here</div>
+      <div class="drop-sub">MP4, MOV, AVI, MKV, WEBM · Stored on Cloudinary · Max 5 GB per file</div>
+      <button class="upload-btn" onclick="event.stopPropagation();document.getElementById('file-input').click()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:14px;height:14px;stroke-linecap:round">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Choose Files
+      </button>
+    </div>
+    <input type="file" id="file-input" multiple accept="video/*"/>
+    <div class="upload-progress" id="upload-progress"></div>
+  </div>
+
+  <!-- Library -->
+  <div>
+    <div class="library-toolbar">
+      <div class="toolbar-left">
+        <div>
+          <div class="section-label">◈ Library</div>
+          <div class="section-title">Your Videos</div>
+        </div>
+        <span class="item-count" id="item-count">0 items</span>
+      </div>
+      <div class="toolbar-right">
+        <button class="tool-btn" onclick="openNewFolderDialog()">
+          <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
+          New Folder
+        </button>
+        <button class="tool-btn" onclick="loadFromCloud(true)" title="Refresh from Cloudinary">
+          <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+          Sync
+        </button>
+      </div>
+    </div>
+    <div class="breadcrumb" id="breadcrumb"></div>
+    <div class="items-grid" id="items-grid"></div>
+  </div>
+</main>
+
+<!-- Player Modal -->
+<div class="modal-backdrop" id="player-modal" onclick="handleBgClick(event,'player-modal',closePlayer)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Video</div>
+      <button class="modal-close" onclick="closePlayer()">
+        <svg viewBox="0 0 24 24" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-video"><video id="modal-video" controls></video></div>
+    <div class="modal-footer">
+      <div class="modal-meta" id="modal-meta"></div>
+      <a class="modal-download" id="modal-download" target="_blank" download>
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>Download
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Rename Dialog -->
+<div class="dialog-backdrop" id="rename-dialog" onclick="handleBgClick(event,'rename-dialog',()=>closeDialog('rename-dialog'))">
+  <div class="dialog">
+    <h2 id="rename-title">Rename</h2>
+    <label>New name</label>
+    <input type="text" id="rename-input" onkeydown="if(event.key==='Enter')confirmRename()"/>
+    <div class="dialog-actions">
+      <button class="dialog-btn cancel" onclick="closeDialog('rename-dialog')">Cancel</button>
+      <button class="dialog-btn confirm" onclick="confirmRename()">Rename</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Folder Dialog -->
+<div class="dialog-backdrop" id="folder-dialog" onclick="handleBgClick(event,'folder-dialog',()=>closeDialog('folder-dialog'))">
+  <div class="dialog">
+    <h2>New Folder</h2>
+    <label>Folder name</label>
+    <input type="text" id="folder-input" placeholder="Untitled Folder" onkeydown="if(event.key==='Enter')confirmFolder()"/>
+    <div class="dialog-actions">
+      <button class="dialog-btn cancel" onclick="closeDialog('folder-dialog')">Cancel</button>
+      <button class="dialog-btn confirm" onclick="confirmFolder()">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- Move Dialog -->
+<div class="dialog-backdrop" id="move-dialog" onclick="handleBgClick(event,'move-dialog',()=>closeDialog('move-dialog'))">
+  <div class="dialog">
+    <h2>Move to Folder</h2>
+    <label>Select destination</label>
+    <select id="move-select"></select>
+    <div class="dialog-actions">
+      <button class="dialog-btn cancel" onclick="closeDialog('move-dialog')">Cancel</button>
+      <button class="dialog-btn confirm" onclick="confirmMove()">Move</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ═══════════════════════════════════════════
+//  CLOUDINARY CONFIG
+// ═══════════════════════════════════════════
+const CLOUD_NAME    = 'deoqfdncr';
+const UPLOAD_PRESET = 'videovault';
+const CLOUD_BASE    = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}`;
+const STORAGE_KEY   = 'videovault_meta_v2'; // localStorage key for metadata & folders
+
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+let videos  = []; // {id, name, size, publicId, url, thumbnailUrl, folderId, addedAt}
+let folders = []; // {id, name, parentId, createdAt}
+let currentFolderId = null;
+let searchQuery     = '';
+let renameTarget    = null;
+let moveTargetId    = null;
+
+// ═══════════════════════════════════════════
+//  PERSISTENCE  (metadata in localStorage,
+//  actual video files on Cloudinary)
+// ═══════════════════════════════════════════
+function saveMeta() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({videos, folders}));
+  } catch(e) { console.warn('localStorage save failed', e); }
+}
+
+function loadMeta() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    videos  = (data.videos  || []).map(v => ({...v, addedAt: new Date(v.addedAt)}));
+    folders = (data.folders || []).map(f => ({...f, createdAt: new Date(f.createdAt)}));
+  } catch(e) { console.warn('localStorage load failed', e); }
+}
+
+// Sync with Cloudinary — fetch real list of uploaded videos
+async function loadFromCloud(showToastMsg = false) {
+  setLoading(30, 'Syncing with Cloudinary…');
+  try {
+    // Use Cloudinary's resource list API (search expression)
+    const res = await fetch(
+      `https://res.cloudinary.com/${CLOUD_NAME}/video/list/videovault.json`
+    );
+    if (res.ok) {
+      const data = await res.json();
+      const cloudIds = new Set((data.resources || []).map(r => r.public_id));
+      // Remove local videos that no longer exist on Cloudinary
+      videos = videos.filter(v => cloudIds.has(v.publicId));
+      // Add any new ones from Cloudinary not in local meta
+      for (const r of (data.resources || [])) {
+        const exists = videos.find(v => v.publicId === r.public_id);
+        if (!exists) {
+          videos.push({
+            id:           r.public_id.replace(/\//g,'_'),
+            name:         r.public_id.split('/').pop() + '.' + r.format,
+            size:         r.bytes || 0,
+            publicId:     r.public_id,
+            url:          `https://res.cloudinary.com/${CLOUD_NAME}/video/upload/${r.public_id}.${r.format}`,
+            thumbnailUrl: `https://res.cloudinary.com/${CLOUD_NAME}/video/upload/so_0,w_400,h_225,c_fill,q_70/${r.public_id}.jpg`,
+            folderId:     null,
+            addedAt:      new Date(r.created_at || Date.now())
+          });
+        }
+      }
+      saveMeta();
+      if (showToastMsg) showToast('Synced with Cloudinary', 'success');
+    }
+  } catch(e) {
+    // Silently continue with local metadata if sync fails
+    console.warn('Cloud sync skipped:', e.message);
+  }
+  setLoading(100, 'Done');
+}
+
+// ═══════════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════════
+async function init() {
+  setLoading(10, 'Loading metadata…');
+  loadMeta();
+  setLoading(50, 'Connecting to Cloudinary…');
+  await loadFromCloud(false);
+  setTimeout(() => {
+    document.getElementById('loading-screen').classList.add('hidden');
+  }, 400);
+  render();
+  updateStats();
+}
+
+function setLoading(pct, text) {
+  document.getElementById('loading-bar').style.width = pct + '%';
+  document.getElementById('loading-text').textContent = text;
+}
+
+// ═══════════════════════════════════════════
+//  UPLOAD TO CLOUDINARY
+// ═══════════════════════════════════════════
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+dz.addEventListener('click',     e => { if (!e.target.closest('.upload-btn')) document.getElementById('file-input').click(); });
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('dragover');
+  const files = [...e.dataTransfer.files].filter(f => f.type.startsWith('video/'));
+  if (!files.length) return showToast('No valid video files found', 'error');
+  files.forEach(uploadToCloudinary);
+});
+document.getElementById('file-input').addEventListener('change', e => {
+  [...e.target.files].forEach(uploadToCloudinary);
+  e.target.value = '';
+});
+
+async function uploadToCloudinary(file) {
+  const MAX = 5 * 1024 * 1024 * 1024;
+  if (file.size > MAX) return showToast(`"${file.name}" exceeds 5 GB limit`, 'error');
+
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2);
+  const pc = document.getElementById('upload-progress');
+  pc.classList.add('visible');
+  const item = document.createElement('div');
+  item.className = 'progress-item'; item.id = 'prog-' + id;
+  item.innerHTML = `<div class="progress-info">
+    <div class="progress-name">${esc(file.name)}</div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="bar-${id}"></div></div>
+  </div><div class="progress-pct" id="pct-${id}">Uploading…</div>`;
+  pc.appendChild(item);
+
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('upload_preset', UPLOAD_PRESET);
+  formData.append('folder', 'videovault');
+  formData.append('resource_type', 'video');
+
+  try {
+    await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`);
+
+      xhr.upload.onprogress = e => {
+        if (e.lengthComputable) {
+          const pct = Math.round(e.loaded / e.total * 95);
+          const bar = document.getElementById('bar-' + id);
+          const pctEl = document.getElementById('pct-' + id);
+          if (bar) bar.style.width = pct + '%';
+          if (pctEl) pctEl.textContent = pct + '%';
+        }
+      };
+
+      xhr.onload = () => {
+        if (xhr.status === 200) {
+          const data = JSON.parse(xhr.responseText);
+          const bar = document.getElementById('bar-' + id);
+          const pctEl = document.getElementById('pct-' + id);
+          if (bar) bar.style.width = '100%';
+          if (pctEl) pctEl.textContent = '100%';
+
+          // Build thumbnail URL
+          const thumbUrl = `https://res.cloudinary.com/${CLOUD_NAME}/video/upload/so_0,w_400,h_225,c_fill,q_70/${data.public_id}.jpg`;
+          const videoUrl = data.secure_url;
+
+          const videoMeta = {
+            id:           id,
+            name:         file.name,
+            size:         data.bytes || file.size,
+            publicId:     data.public_id,
+            url:          videoUrl,
+            thumbnailUrl: thumbUrl,
+            folderId:     currentFolderId,
+            addedAt:      new Date()
+          };
+
+          videos.push(videoMeta);
+          saveMeta();
+
+          setTimeout(() => {
+            document.getElementById('prog-' + id)?.remove();
+            if (!pc.children.length) pc.classList.remove('visible');
+            render(); updateStats();
+            showToast(`"${file.name}" uploaded to cloud!`, 'success');
+          }, 500);
+          resolve();
+        } else {
+          reject(new Error(xhr.responseText));
+        }
+      };
+      xhr.onerror = () => reject(new Error('Network error'));
+      xhr.send(formData);
+    });
+  } catch(e) {
+    console.error(e);
+    document.getElementById('prog-' + id)?.remove();
+    if (!pc.children.length) pc.classList.remove('visible');
+    showToast(`Upload failed: ${e.message}`, 'error');
+  }
+}
+
+// ═══════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════
+function render() {
+  renderBreadcrumb();
+  const grid = document.getElementById('items-grid');
+  const q = searchQuery.trim().toLowerCase();
+
+  let vf, vv;
+  if (q) {
+    vf = folders.filter(f => f.name.toLowerCase().includes(q));
+    vv = videos.filter(v => v.name.toLowerCase().includes(q));
+  } else {
+    vf = folders.filter(f => f.parentId  === currentFolderId);
+    vv = videos.filter(v => v.folderId   === currentFolderId);
+  }
+
+  const total = vf.length + vv.length;
+  document.getElementById('item-count').textContent = q
+    ? `${total} result${total!==1?'s':''} for "${q}"`
+    : `${total} item${total!==1?'s':''}`;
+
+  if (!total) {
+    grid.innerHTML = `<div class="empty-state">
+      <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="2" width="20" height="20" rx="2.18"/>
+        <line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/>
+        <line x1="2" y1="12" x2="22" y2="12"/>
+      </svg>
+      <h3>${q ? 'No results' : 'Nothing here yet'}</h3>
+      <p>${q ? 'Try a different search term' : 'Upload a video to get started'}</p>
+    </div>`;
+    return;
+  }
+
+  const wanted = new Set([...vf.map(f=>'f-'+f.id), ...vv.map(v=>'v-'+v.id)]);
+  [...grid.querySelectorAll('[data-id]')].forEach(el => { if (!wanted.has(el.dataset.id)) el.remove(); });
+
+  let pos = 0;
+  const kids = () => [...grid.children];
+
+  vf.forEach((f, i) => {
+    const key = 'f-' + f.id;
+    let el = grid.querySelector(`[data-id="${key}"]`);
+    if (!el) {
+      el = makeFolderEl(f, q);
+      el.dataset.id = key;
+      el.style.animationDelay = (i * 0.04) + 's';
+      grid.insertBefore(el, kids()[pos] || null);
+    } else { patchFolderEl(el, f, q); }
+    pos++;
+  });
+
+  vv.forEach((v, i) => {
+    const key = 'v-' + v.id;
+    let el = grid.querySelector(`[data-id="${key}"]`);
+    if (!el) {
+      el = makeVideoEl(v, q);
+      el.dataset.id = key;
+      el.style.animationDelay = ((vf.length + i) * 0.04) + 's';
+      grid.insertBefore(el, kids()[pos] || null);
+    } else { patchVideoEl(el, v, q); }
+    pos++;
+  });
+}
+
+// ── Folder ──
+function makeFolderEl(f, q) {
+  const el = document.createElement('div');
+  el.className = 'folder-card';
+  el.innerHTML = folderHTML(f, q);
+  el.addEventListener('click', e => { if (!e.target.closest('.icon-btn')) openFolder(f.id); });
+  return el;
+}
+function patchFolderEl(el, f, q) {
+  el.innerHTML = folderHTML(f, q);
+  el.onclick = null;
+  el.addEventListener('click', e => { if (!e.target.closest('.icon-btn')) openFolder(f.id); });
+}
+function folderHTML(f, q) {
+  const cnt = videos.filter(v=>v.folderId===f.id).length + folders.filter(sf=>sf.parentId===f.id).length;
+  return `
+    <div class="folder-icon">
+      <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+    </div>
+    <div class="folder-meta">
+      <div class="folder-name">${hlText(f.name, q)}</div>
+      <div class="folder-sub">${cnt} item${cnt!==1?'s':''}</div>
+    </div>
+    <div class="folder-actions">
+      <button class="icon-btn" title="Rename" onclick="event.stopPropagation();openRename('folder','${f.id}')">
+        <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </button>
+      <button class="icon-btn danger" title="Delete" onclick="event.stopPropagation();deleteFolder('${f.id}')">
+        <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+      </button>
+    </div>`;
+}
+
+// ── Video ──
+function makeVideoEl(v, q) {
+  const el = document.createElement('div');
+  el.className = 'video-card';
+  el.innerHTML = videoHTML(v, q);
+  return el;
+}
+function patchVideoEl(el, v, q) {
+  const nameEl = el.querySelector('.video-name');
+  if (nameEl) nameEl.innerHTML = hlText(v.name, q);
+}
+function videoHTML(v, q) {
+  return `
+    <div class="video-thumb" onclick="openPlayer('${v.id}')">
+      <img src="${v.thumbnailUrl}" alt="${esc(v.name)}" loading="lazy" onerror="this.style.display='none'"/>
+      <div class="thumb-overlay"><div class="play-btn">
+        <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      </div></div>
+      <div class="video-badge">${fmtSize(v.size)}</div>
+    </div>
+    <div class="video-info">
+      <div class="video-name-row">
+        <div class="video-name" title="${esc(v.name)}">${hlText(v.name, q)}</div>
+        <button class="icon-btn" title="Rename" onclick="openRename('video','${v.id}')">
+          <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+      </div>
+      <div class="video-meta-row">
+        <span>${fmtSize(v.size)}</span>
+        <span>${fmtDate(v.addedAt)}</span>
+      </div>
+      <div class="video-actions">
+        <button class="action-btn play-action" onclick="openPlayer('${v.id}')">
+          <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3" fill="currentColor" stroke="none"/></svg>Play
+        </button>
+        <button class="action-btn move-action" onclick="openMoveDialog('${v.id}')">
+          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>Move
+        </button>
+        <button class="action-btn download-action" onclick="downloadVideo('${v.id}')">
+          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>Save
+        </button>
+        <button class="action-btn delete-action" onclick="deleteVideo('${v.id}')">
+          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
+            <path d="M10 11v6"/><path d="M14 11v6"/>
+          </svg>Del
+        </button>
+      </div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════
+//  BREADCRUMB & NAVIGATION
+// ═══════════════════════════════════════════
+function renderBreadcrumb() {
+  const bc = document.getElementById('breadcrumb');
+  if (searchQuery) { bc.innerHTML = ''; return; }
+  const path = [];
+  let fid = currentFolderId;
+  while (fid) {
+    const f = folders.find(x => x.id === fid);
+    if (!f) break;
+    path.unshift(f); fid = f.parentId;
+  }
+  let h = `<span class="bc-item ${!currentFolderId?'active':''}" onclick="openFolder(null)">Home</span>`;
+  path.forEach((f, i) => {
+    h += `<span class="bc-sep">›</span>`;
+    h += `<span class="bc-item ${i===path.length-1?'active':''}" onclick="openFolder('${f.id}')">${esc(f.name)}</span>`;
+  });
+  bc.innerHTML = h;
+}
+
+function openFolder(id) {
+  currentFolderId = id;
+  searchQuery = '';
+  document.getElementById('search-input').value = '';
+  render();
+}
+
+// ═══════════════════════════════════════════
+//  STATS
+// ═══════════════════════════════════════════
+function updateStats() {
+  document.getElementById('stat-count').textContent = videos.length;
+  document.getElementById('stat-size').textContent  = fmtSize(videos.reduce((s,v)=>s+v.size,0));
+}
+
+// ═══════════════════════════════════════════
+//  PLAYER
+// ═══════════════════════════════════════════
+function openPlayer(id) {
+  const v = videos.find(x => x.id === id); if (!v) return;
+  const vid = document.getElementById('modal-video');
+  vid.src = v.url;
+  document.getElementById('modal-title').textContent = v.name;
+  document.getElementById('modal-meta').textContent  = `${fmtSize(v.size)} · Cloudinary`;
+  const dl = document.getElementById('modal-download');
+  dl.href = v.url; dl.download = v.name;
+  document.getElementById('player-modal').classList.add('open');
+  vid.play();
+}
+function closePlayer() {
+  const vid = document.getElementById('modal-video');
+  vid.pause(); vid.src = '';
+  document.getElementById('player-modal').classList.remove('open');
+}
+
+// ═══════════════════════════════════════════
+//  DOWNLOAD & DELETE
+// ═══════════════════════════════════════════
+function downloadVideo(id) {
+  const v = videos.find(x => x.id === id); if (!v) return;
+  const a = document.createElement('a');
+  a.href = v.url; a.download = v.name; a.target = '_blank'; a.click();
+  showToast('Download started!', 'success');
+}
+
+async function deleteVideo(id) {
+  const idx = videos.findIndex(x => x.id === id); if (idx < 0) return;
+  const {name} = videos[idx];
+  // Note: Cloudinary deletion from client side requires signed requests.
+  // We remove from local metadata; the asset stays on Cloudinary (manage via dashboard).
+  videos.splice(idx, 1);
+  saveMeta();
+  render(); updateStats();
+  showToast(`"${name}" removed from library`, 'success');
+}
+
+async function deleteFolder(id) {
+  const allIds = [];
+  const collect = fid => { allIds.push(fid); folders.filter(f=>f.parentId===fid).forEach(f=>collect(f.id)); };
+  collect(id);
+  const fname = folders.find(f => f.id === id)?.name || 'Folder';
+  videos  = videos.filter(v => !allIds.includes(v.folderId));
+  folders = folders.filter(f => !allIds.includes(f.id));
+  if (currentFolderId && allIds.includes(currentFolderId)) currentFolderId = null;
+  saveMeta();
+  render(); updateStats();
+  showToast(`"${fname}" deleted`, 'success');
+}
+
+// ═══════════════════════════════════════════
+//  FOLDER CREATE
+// ═══════════════════════════════════════════
+function openNewFolderDialog() {
+  document.getElementById('folder-input').value = '';
+  openDialog('folder-dialog');
+  setTimeout(() => document.getElementById('folder-input').focus(), 70);
+}
+function confirmFolder() {
+  const name = document.getElementById('folder-input').value.trim() || 'Untitled Folder';
+  const id   = Date.now().toString(36) + Math.random().toString(36).slice(2);
+  folders.push({id, name, parentId: currentFolderId, createdAt: new Date()});
+  saveMeta();
+  closeDialog('folder-dialog');
+  render();
+  showToast(`Folder "${name}" created`, 'success');
+}
+
+// ═══════════════════════════════════════════
+//  RENAME
+// ═══════════════════════════════════════════
+function openRename(type, id) {
+  renameTarget = {type, id};
+  const current = type === 'video' ? videos.find(v=>v.id===id)?.name : folders.find(f=>f.id===id)?.name;
+  document.getElementById('rename-title').textContent = type === 'video' ? 'Rename Video' : 'Rename Folder';
+  const inp = document.getElementById('rename-input');
+  inp.value = current || '';
+  openDialog('rename-dialog');
+  setTimeout(() => { inp.focus(); inp.select(); }, 70);
+}
+function confirmRename() {
+  if (!renameTarget) return;
+  const newName = document.getElementById('rename-input').value.trim();
+  if (!newName) return showToast('Name cannot be empty', 'error');
+  const {type, id} = renameTarget;
+  if (type === 'video') {
+    const v = videos.find(x => x.id === id); if (!v) return;
+    v.name = newName;
+  } else {
+    const f = folders.find(x => x.id === id); if (!f) return;
+    f.name = newName;
+  }
+  saveMeta();
+  closeDialog('rename-dialog');
+  render();
+  showToast(`Renamed to "${newName}"`, 'success');
+}
+
+// ═══════════════════════════════════════════
+//  MOVE
+// ═══════════════════════════════════════════
+function openMoveDialog(id) {
+  moveTargetId = id;
+  const sel = document.getElementById('move-select');
+  sel.innerHTML = `<option value="">— Root —</option>`;
+  folders.forEach(f => {
+    const o = document.createElement('option');
+    o.value = f.id; o.textContent = f.name; sel.appendChild(o);
+  });
+  const v = videos.find(x => x.id === id);
+  if (v?.folderId) sel.value = v.folderId;
+  openDialog('move-dialog');
+}
+function confirmMove() {
+  if (!moveTargetId) return;
+  const dest = document.getElementById('move-select').value || null;
+  const v = videos.find(x => x.id === moveTargetId); if (!v) return;
+  v.folderId = dest;
+  saveMeta();
+  closeDialog('move-dialog');
+  render();
+  const dn = dest ? folders.find(f=>f.id===dest)?.name || 'folder' : 'Root';
+  showToast(`Moved to "${dn}"`, 'success');
+}
+
+// ═══════════════════════════════════════════
+//  DIALOG & KEYBOARD
+// ═══════════════════════════════════════════
+function openDialog(id)  { document.getElementById(id).classList.add('open'); }
+function closeDialog(id) { document.getElementById(id).classList.remove('open'); }
+function handleBgClick(e, id, cb) { if (e.target === document.getElementById(id)) cb(); }
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closePlayer();
+    closeDialog('rename-dialog');
+    closeDialog('folder-dialog');
+    closeDialog('move-dialog');
+  }
+});
+
+// ═══════════════════════════════════════════
+//  SEARCH
+// ═══════════════════════════════════════════
+let searchTimer;
+document.getElementById('search-input').addEventListener('input', e => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { searchQuery = e.target.value; render(); }, 160);
+});
+
+// ═══════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════
+function showToast(msg, type = 'success') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<div class="toast-dot"></div>${esc(msg)}`;
+  c.appendChild(t);
+  setTimeout(() => { t.style.transition='opacity .28s'; t.style.opacity='0'; setTimeout(()=>t.remove(),300); }, 3400);
+}
+
+// ═══════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════
+function fmtSize(b) {
+  if (b<1024) return b+' B';
+  if (b<1024**2) return (b/1024).toFixed(1)+' KB';
+  if (b<1024**3) return (b/1024**2).toFixed(1)+' MB';
+  return (b/1024**3).toFixed(2)+' GB';
+}
+function fmtDate(d) {
+  return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+}
+function esc(s) {
+  const d = document.createElement('div'); d.textContent = s; return d.innerHTML;
+}
+function hlText(text, q) {
+  if (!q) return esc(text);
+  const i = text.toLowerCase().indexOf(q);
+  if (i < 0) return esc(text);
+  return esc(text.slice(0,i))+'<span class="hl">'+esc(text.slice(i,i+q.length))+'</span>'+esc(text.slice(i+q.length));
+}
+
+init();
+
+// ── PWA Service Worker ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js')
+      .then(() => console.log('VideoVault PWA ready ✓'))
+      .catch(e => console.warn('SW failed:', e));
+  });
+}
+</script>
+</body>
+</html>
